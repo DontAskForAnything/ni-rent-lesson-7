@@ -10,6 +10,8 @@ class Manager:
         self.transfers = []
         self.bills = []
         self.blacklist = []
+        self.min_transfer_pln = None
+        self.max_transfer_pln = None
        
         self.load_data()
 
@@ -143,3 +145,23 @@ class Manager:
             if reason is not None:
                 result[tenant_key] = reason
         return result
+
+    def set_transfer_limits(self, min_pln: float, max_pln: float):
+        """Set the allowed range of a transfer amount (refunds are checked by absolute value)."""
+        if min_pln < 0 or max_pln < 0:
+            raise ValueError("Transfer limits cannot be negative")
+        if min_pln > max_pln:
+            raise ValueError("Minimum transfer amount cannot be greater than maximum")
+        self.min_transfer_pln = min_pln
+        self.max_transfer_pln = max_pln
+
+    def find_invalid_transfers(self) -> List[Transfer]:
+        """Return transfers whose absolute amount is outside the limits set by set_transfer_limits."""
+        invalid = []
+        for transfer in self.transfers:
+            amount = abs(transfer.amount_pln)
+            if self.min_transfer_pln is not None and amount < self.min_transfer_pln:
+                invalid.append(transfer)
+            elif self.max_transfer_pln is not None and amount > self.max_transfer_pln:
+                invalid.append(transfer)
+        return invalid
