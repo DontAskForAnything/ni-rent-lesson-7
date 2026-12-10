@@ -55,6 +55,8 @@ def display_tenants(manager):
         print(f"   Rent: {format_currency(tenant.rent_pln)}/month")
         print(f"   Deposit: {format_currency(tenant.deposit_pln)}")
         print(f"   Agreement: {tenant.date_agreement_from} to {tenant.date_agreement_to}")
+        if manager.is_blacklisted(tenant.name):
+            print(f"   ⚠️  BLACKLISTED: {manager.get_blacklist_reason(tenant.name)}")
         
         # Find transfers for this tenant
         tenant_transfers = [transfer for transfer in manager.transfers if transfer.tenant == tenant.name]

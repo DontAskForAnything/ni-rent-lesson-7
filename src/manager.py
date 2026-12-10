@@ -116,10 +116,15 @@ class Manager:
             raise ValueError("Apartment key does not exist")
         return any([bill for bill in self.bills if bill.apartment == apartment_key and bill.settlement_year == year and bill.settlement_month == month])
 
+    @staticmethod
+    def _normalize_name(full_name: str) -> str:
+        """'  MAREK   Oszust ' -> 'marek oszust'"""
+        return ' '.join(full_name.split()).casefold()
+
     def _find_blacklist_entry(self, full_name: str) -> BlacklistEntry | None:
-        wanted = ' '.join(full_name.split()).casefold()
+        wanted = self._normalize_name(full_name)
         for entry in self.blacklist:
-            if ' '.join(entry.full_name.split()).casefold() == wanted:
+            if self._normalize_name(entry.full_name) == wanted:
                 return entry
         return None
 
