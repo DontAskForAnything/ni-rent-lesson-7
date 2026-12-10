@@ -1,5 +1,5 @@
-from src.models import Apartment, Bill, Parameters, Tenant, TenantSettlement, Transfer, ApartmentSettlement
-from typing import List, Tuple
+from src.models import Apartment, BlacklistEntry, Bill, Parameters, Tenant, TenantSettlement, Transfer, ApartmentSettlement
+from typing import Dict, List, Tuple
 
 class Manager:
     def __init__(self, parameters: Parameters):
@@ -9,6 +9,7 @@ class Manager:
         self.tenants = {}
         self.transfers = []
         self.bills = []
+        self.blacklist = []
        
         self.load_data()
 
@@ -17,6 +18,7 @@ class Manager:
         self.tenants = Tenant.from_json_file(self.parameters.tenants_json_path)
         self.transfers = Transfer.from_json_file(self.parameters.transfers_json_path)
         self.bills = Bill.from_json_file(self.parameters.bills_json_path)
+        self.blacklist = BlacklistEntry.from_json_file(self.parameters.blacklist_json_path)
 
     def check_tenants_apartment_keys(self) -> bool:
         for tenant in self.tenants.values():
@@ -113,3 +115,26 @@ class Manager:
         if apartment_key not in self.apartments:
             raise ValueError("Apartment key does not exist")
         return any([bill for bill in self.bills if bill.apartment == apartment_key and bill.settlement_year == year and bill.settlement_month == month])
+
+    def _find_blacklist_entry(self, full_name: str) -> BlacklistEntry | None:
+        wanted = ' '.join(full_name.split()).casefold()
+        for entry in self.blacklist:
+            if ' '.join(entry.full_name.split()).casefold() == wanted:
+                return entry
+        return None
+
+    def is_blacklisted(self, full_name: str) -> bool:
+        return self._find_blacklist_entry(full_name) is not None
+
+    def get_blacklist_reason(self, full_name: str) -> str | None:
+        entry = self._find_blacklist_entry(full_name)
+        return entry.reason if entry is not None else None
+
+    def get_blacklisted_tenants(self) -> Dict[str, str]:
+        """Return {tenant_key: reason} for current tenants who are on the blacklist."""
+        result = {}
+        for tenant_key, tenant in self.tenants.items():
+            reason = self.get_blacklist_reason(tenant.name)
+            if reason is not None:
+                result[tenant_key] = reason
+        return result
